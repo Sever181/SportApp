@@ -8,6 +8,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import MainScreen from './src/screens/MainScreen';
 import SectionDetailScreen from './src/screens/SectionDetailScreen';
 import MyActivityScreen from './src/screens/MyActivityScreen';
+import ScheduleScreen from './src/screens/ScheduleScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -28,6 +29,7 @@ export default function App() {
         <Stack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Main" component={MainTabs} options={{ headerShown: false }} />
         <Stack.Screen name="SectionDetail" component={SectionDetailScreen} options={{ title: 'О секции' }} />
+        <Stack.Screen name="Schedule" component={ScheduleScreen} options={{ title: 'Расписание' }} />
       </Stack.Navigator>
     </NavigationContainer>
   );
