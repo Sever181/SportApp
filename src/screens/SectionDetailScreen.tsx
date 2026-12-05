@@ -24,10 +24,12 @@ export default function SectionDetailScreen({ route, navigation }: any) {
   const handleReminder = async () => {
     const { status } = await Notifications.requestPermissionsAsync();
     if (status !== 'granted') { Alert.alert('Ошибка', 'Разрешите уведомления'); return; }
+    
     await Notifications.scheduleNotificationAsync({
       content: { title: 'Скоро тренировка! 🏋️', body: 'Через час: ' + section.title },
-      trigger: { seconds: 5 },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
     });
+    
     Alert.alert('Готово', 'Напоминание установлено (через 5 сек)');
   };
 
