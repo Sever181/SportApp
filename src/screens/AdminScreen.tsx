@@ -1,22 +1,27 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState } from 'react';
 import { View, Text, StyleSheet, Button, Alert, ScrollView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import { useFocusEffect } from '@react-navigation/native';
 
 export default function AdminScreen() {
   const [bookings, setBookings] = useState<any[]>([]);
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
 
-  useEffect(() => {
-    const load = async () => {
-      const b = await AsyncStorage.getItem('@bookings');
-      const s = await AsyncStorage.getItem('@subscriptions');
-      if (b) setBookings(JSON.parse(b));
-      if (s) setSubscriptions(JSON.parse(s));
-    };
-    load();
-  }, []);
+  const loadData = async () => {
+    const b = await AsyncStorage.getItem('@bookings');
+    const s = await AsyncStorage.getItem('@subscriptions');
+    setBookings(b ? JSON.parse(b) : []);
+    setSubscriptions(s ? JSON.parse(s) : []);
+  };
+
+  // Обновляем данные каждый раз, когда открываем вкладку
+  useFocusEffect(
+    React.useCallback(() => {
+      loadData();
+    }, [])
+  );
 
   const totalRevenue = subscriptions.reduce((acc, sub) => acc + (sub.price * 4), 0);
 
