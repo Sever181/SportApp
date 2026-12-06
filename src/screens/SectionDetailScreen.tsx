@@ -87,7 +87,6 @@ export default function SectionDetailScreen({ route, navigation }: any) {
         <Button title="Купить абонемент" onPress={() => setPaymentModalVisible(true)} color="#f39c12" />
       </View>
 
-      {/* Блок отзывов */}
       <Text style={styles.sectionHeader}>Отзывы</Text>
       <View style={styles.addReviewBox}>
         <TextInput style={styles.input} placeholder="Оставьте отзыв..." value={newReview} onChangeText={setNewReview} />
