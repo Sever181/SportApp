@@ -7,23 +7,34 @@ import { Ionicons } from '@expo/vector-icons';
 export default function TrainerScreen() {
   const [bookings, setBookings] = useState<any[]>([]);
 
+  const loadBookings = async () => {
+    const b = await AsyncStorage.getItem('@bookings');
+    if (b) setBookings(JSON.parse(b));
+    else setBookings([]);
+  };
+
   useEffect(() => {
-    const load = async () => {
-      const b = await AsyncStorage.getItem('@bookings');
-      if (b) setBookings(JSON.parse(b));
-    };
-    load();
+    loadBookings();
   }, []);
 
   const handleCancel = (booking: any) => {
     Alert.alert('Отмена занятия', 'Вы уверены, что хотите отменить?', [
       { text: 'Нет', style: 'cancel' },
       { text: 'Да', style: 'destructive', onPress: async () => {
+          // 1. Отправляем уведомление
           await Notifications.scheduleNotificationAsync({
             content: { title: 'Внимание! Тренировка отменена', body: 'Тренер отменил занятие: ' + booking.title },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1 },
           });
-          Alert.alert('Готово', 'Уведомление клиенту отправлено.');
+          
+          // 2. Удаляем запись из AsyncStorage
+          const updatedBookings = bookings.filter((b: any) => b.id !== booking.id);
+          await AsyncStorage.setItem('@bookings', JSON.stringify(updatedBookings));
+          
+          // 3. Обновляем список на экране
+          setBookings(updatedBookings);
+          
+          Alert.alert('Готово', 'Занятие отменено, уведомление клиенту отправлено.');
         } 
       }
     ]);
