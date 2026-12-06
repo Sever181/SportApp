@@ -9,6 +9,8 @@ import MainScreen from './src/screens/MainScreen';
 import SectionDetailScreen from './src/screens/SectionDetailScreen';
 import MyActivityScreen from './src/screens/MyActivityScreen';
 import ScheduleScreen from './src/screens/ScheduleScreen';
+import TrainerScreen from './src/screens/TrainerScreen';
+import AdminScreen from './src/screens/AdminScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -18,6 +20,8 @@ function MainTabs() {
     <Tab.Navigator>
       <Tab.Screen name="Секции" component={MainScreen} options={{ tabBarIcon: ({ color }) => <Ionicons name="list" size={24} color={color} /> }} />
       <Tab.Screen name="Мои занятия" component={MyActivityScreen} options={{ tabBarIcon: ({ color }) => <Ionicons name="calendar" size={24} color={color} /> }} />
+      <Tab.Screen name="Тренер" component={TrainerScreen} options={{ tabBarIcon: ({ color }) => <Ionicons name="briefcase" size={24} color={color} /> }} />
+      <Tab.Screen name="Админ" component={AdminScreen} options={{ tabBarIcon: ({ color }) => <Ionicons name="server" size={24} color={color} /> }} />
     </Tab.Navigator>
   );
 }
