@@ -13,24 +13,24 @@ export default function SectionDetailScreen({ route, navigation }: any) {
   const [isProcessing, setProcessing] = useState(false);
 
   const handleBooking = async () => {
-    const existing = await AsyncStorage.getItem('@bookings');
-    const bookings = existing ? JSON.parse(existing) : [];
-    if (bookings.find((b: any) => b.id === section.id)) { Alert.alert('Вы уже записаны', 'Вы уже записывались на эту секцию'); return; }
-    const newBookings = [...bookings, { ...section, date: new Date().toLocaleString() }];
-    await AsyncStorage.setItem('@bookings', JSON.stringify(newBookings));
-    Alert.alert('Успех!', 'Вы записаны на пробное занятие в "' + section.title + '"');
-  };
-
-  const handleReminder = async () => {
-    const { status } = await Notifications.requestPermissionsAsync();
-    if (status !== 'granted') { Alert.alert('Ошибка', 'Разрешите уведомления'); return; }
-    
-    await Notifications.scheduleNotificationAsync({
-      content: { title: 'Скоро тренировка! 🏋️', body: 'Через час: ' + section.title },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
-    });
-    
-    Alert.alert('Готово', 'Напоминание установлено (через 5 сек)');
+    try {
+      const existing = await AsyncStorage.getItem('@bookings');
+      const bookings = existing ? JSON.parse(existing) : [];
+      
+      // Проверка на повторную запись
+      if (bookings.find((b: any) => b.id === section.id)) {
+        Alert.alert('Вы уже записаны', 'Вы уже записывались на эту секцию');
+        return;
+      }
+      
+      // Добавляем новую запись и сохраняем
+      const newBookings = [...bookings, { ...section, date: new Date().toLocaleString() }];
+      await AsyncStorage.setItem('@bookings', JSON.stringify(newBookings));
+      
+      Alert.alert('Успех!', 'Вы записаны на пробное занятие в "' + section.title + '"');
+    } catch (e) {
+      Alert.alert('Ошибка', 'Не удалось сохранить запись');
+    }
   };
 
   const handlePayment = async (method: string) => {
@@ -43,11 +43,15 @@ export default function SectionDetailScreen({ route, navigation }: any) {
         Alert.alert('Ошибка оплаты', 'Недостаточно средств. Лимит: 15 000 ₽');
         return;
       }
-      const existing = await AsyncStorage.getItem('@subscriptions');
-      const subscriptions = existing ? JSON.parse(existing) : [];
-      await AsyncStorage.setItem('@subscriptions', JSON.stringify([...subscriptions, section]));
-      setPaymentModalVisible(false);
-      Alert.alert('Успех! 🎉', 'Абонемент оплачен: ' + method);
+      try {
+        const existing = await AsyncStorage.getItem('@subscriptions');
+        const subscriptions = existing ? JSON.parse(existing) : [];
+        await AsyncStorage.setItem('@subscriptions', JSON.stringify([...subscriptions, section]));
+        setPaymentModalVisible(false);
+        Alert.alert('Успех! 🎉', 'Абонемент оплачен: ' + method);
+      } catch (e) {
+        Alert.alert('Ошибка', 'Не удалось сохранить абонемент');
+      }
     }, 2000);
   };
 
@@ -57,14 +61,6 @@ export default function SectionDetailScreen({ route, navigation }: any) {
     setReviews([review, ...reviews]);
     setNewReview('');
     setRating(5);
-  };
-
-  const getRatingText = () => {
-    if (rating === 5) return 'Отлично! 😍';
-    if (rating === 4) return 'Хорошо! 😊';
-    if (rating === 3) return 'Нормально 😐';
-    if (rating === 2) return 'Плохо ☹️';
-    return 'Ужасно 🤬';
   };
 
   return (
@@ -85,7 +81,14 @@ export default function SectionDetailScreen({ route, navigation }: any) {
           <Ionicons name="calendar-outline" size={18} color="#007AFF" />
           <Text style={styles.actionText}>Расписание</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.actionBtn} onPress={handleReminder}>
+        <TouchableOpacity style={styles.actionBtn} onPress={async () => {
+          await Notifications.requestPermissionsAsync();
+          await Notifications.scheduleNotificationAsync({
+            content: { title: 'Напоминание', body: 'Скоро тренировка!' },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
+          });
+          Alert.alert('Готово', 'Напоминание через 5 секунд');
+        }}>
           <Ionicons name="notifications-outline" size={18} color="#007AFF" />
           <Text style={styles.actionText}>Напомнить</Text>
         </TouchableOpacity>
@@ -107,7 +110,6 @@ export default function SectionDetailScreen({ route, navigation }: any) {
             </TouchableOpacity>
           ))}
         </View>
-        <Text style={styles.ratingText}>{getRatingText()}</Text>
         <Button title="Отправить" onPress={addReview} />
       </View>
 
@@ -123,9 +125,9 @@ export default function SectionDetailScreen({ route, navigation }: any) {
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Оплата абонемента</Text>
             <Text style={styles.modalPrice}>{(section.price * 4).toLocaleString()} ₽</Text>
-            {isProcessing ? <Text style={styles.processing}>Обработка платежа...</Text> : (
+            {isProcessing ? <Text style={styles.processing}>Обработка...</Text> : (
               <>
-                <TouchableOpacity style={styles.payBtn} onPress={() => handlePayment('Карта')}><Text style={styles.payBtnText}>💳 Банковская карта</Text></TouchableOpacity>
+                <TouchableOpacity style={styles.payBtn} onPress={() => handlePayment('Карта')}><Text style={styles.payBtnText}>💳 Карта</Text></TouchableOpacity>
                 <TouchableOpacity style={styles.payBtn} onPress={() => handlePayment('Apple Pay')}><Text style={styles.payBtnText}> Apple Pay</Text></TouchableOpacity>
                 <TouchableOpacity style={styles.cancelBtn} onPress={() => setPaymentModalVisible(false)}><Text style={styles.cancelText}>Отмена</Text></TouchableOpacity>
               </>
@@ -153,7 +155,6 @@ const styles = StyleSheet.create({
   addReviewBox: { padding: 20, gap: 10 },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 8, padding: 10 },
   starsRow: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  ratingText: { textAlign: 'center', fontSize: 16, fontWeight: '600' },
   reviewCard: { backgroundColor: '#f9f9f9', padding: 15, borderRadius: 8, marginHorizontal: 20, marginBottom: 10 },
   reviewAuthor: { fontWeight: 'bold', marginBottom: 5 },
   reviewText: { color: '#333' },
