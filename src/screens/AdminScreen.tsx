@@ -16,7 +16,6 @@ export default function AdminScreen() {
     setSubscriptions(s ? JSON.parse(s) : []);
   };
 
-  // Обновляем данные каждый раз, когда открываем вкладку
   useFocusEffect(
     React.useCallback(() => {
       loadData();
