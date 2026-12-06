@@ -1,8 +1,9 @@
-﻿import React, { useState, useEffect } from 'react';
+﻿import React, { useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 
 export default function TrainerScreen() {
   const [bookings, setBookings] = useState<any[]>([]);
@@ -13,25 +14,24 @@ export default function TrainerScreen() {
     else setBookings([]);
   };
 
-  useEffect(() => {
-    loadBookings();
-  }, []);
+  // useFocusEffect срабатывает каждый раз, когда экран открывается
+  useFocusEffect(
+    React.useCallback(() => {
+      loadBookings();
+    }, [])
+  );
 
   const handleCancel = (booking: any) => {
     Alert.alert('Отмена занятия', 'Вы уверены, что хотите отменить?', [
       { text: 'Нет', style: 'cancel' },
       { text: 'Да', style: 'destructive', onPress: async () => {
-          // 1. Отправляем уведомление
           await Notifications.scheduleNotificationAsync({
             content: { title: 'Внимание! Тренировка отменена', body: 'Тренер отменил занятие: ' + booking.title },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1 },
           });
           
-          // 2. Удаляем запись из AsyncStorage
           const updatedBookings = bookings.filter((b: any) => b.id !== booking.id);
           await AsyncStorage.setItem('@bookings', JSON.stringify(updatedBookings));
-          
-          // 3. Обновляем список на экране
           setBookings(updatedBookings);
           
           Alert.alert('Готово', 'Занятие отменено, уведомление клиенту отправлено.');
