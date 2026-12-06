@@ -14,7 +14,7 @@ export default function TrainerScreen() {
     else setBookings([]);
   };
 
-  // useFocusEffect срабатывает каждый раз, когда экран открывается
+  // Обновляем данные каждый раз, когда открываем вкладку
   useFocusEffect(
     React.useCallback(() => {
       loadBookings();
@@ -29,12 +29,10 @@ export default function TrainerScreen() {
             content: { title: 'Внимание! Тренировка отменена', body: 'Тренер отменил занятие: ' + booking.title },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1 },
           });
-          
-          const updatedBookings = bookings.filter((b: any) => b.id !== booking.id);
-          await AsyncStorage.setItem('@bookings', JSON.stringify(updatedBookings));
-          setBookings(updatedBookings);
-          
-          Alert.alert('Готово', 'Занятие отменено, уведомление клиенту отправлено.');
+          const updated = bookings.filter((b: any) => b.id !== booking.id);
+          await AsyncStorage.setItem('@bookings', JSON.stringify(updated));
+          setBookings(updated);
+          Alert.alert('Готово', 'Занятие отменено');
         } 
       }
     ]);
