@@ -9,12 +9,16 @@ export default function TrainerScreen() {
   const [bookings, setBookings] = useState<any[]>([]);
 
   const loadBookings = async () => {
-    const b = await AsyncStorage.getItem('@bookings');
-    if (b) setBookings(JSON.parse(b));
-    else setBookings([]);
+    const b = await AsyncStorage.getItem('@bookings'); // Записи
+    const s = await AsyncStorage.getItem('@subscriptions'); // Абонементы
+    
+    const allBookings = [
+      ...(b ? JSON.parse(b) : []),
+      ...(s ? JSON.parse(s) : [])
+    ];
+    setBookings(allBookings);
   };
 
-  // Обновляем данные каждый раз, когда открываем вкладку
   useFocusEffect(
     React.useCallback(() => {
       loadBookings();
@@ -29,9 +33,14 @@ export default function TrainerScreen() {
             content: { title: 'Внимание! Тренировка отменена', body: 'Тренер отменил занятие: ' + booking.title },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1 },
           });
-          const updated = bookings.filter((b: any) => b.id !== booking.id);
-          await AsyncStorage.setItem('@bookings', JSON.stringify(updated));
-          setBookings(updated);
+          // Удаляем из всех мест
+          const updatedBookings = (await AsyncStorage.getItem('@bookings')) ? JSON.parse((await AsyncStorage.getItem('@bookings')) as string).filter((b: any) => b.id !== booking.id) : [];
+          const updatedSubs = (await AsyncStorage.getItem('@subscriptions')) ? JSON.parse((await AsyncStorage.getItem('@subscriptions')) as string).filter((s: any) => s.id !== booking.id) : [];
+          
+          await AsyncStorage.setItem('@bookings', JSON.stringify(updatedBookings));
+          await AsyncStorage.setItem('@subscriptions', JSON.stringify(updatedSubs));
+          
+          setBookings([...updatedBookings, ...updatedSubs]);
           Alert.alert('Готово', 'Занятие отменено');
         } 
       }
@@ -41,7 +50,7 @@ export default function TrainerScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Панель тренера</Text>
-      <Text style={styles.subtitle}>Записи на ваши занятия</Text>
+      <Text style={styles.subtitle}>Записи и абонементы</Text>
 
       <FlatList
         data={bookings}
@@ -51,7 +60,7 @@ export default function TrainerScreen() {
           <View style={styles.card}>
             <View style={{ flex: 1 }}>
               <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.cardSub}>Клиент записан: {item.date}</Text>
+              <Text style={styles.cardSub}>Клиент: {item.date || 'Абонемент'}</Text>
             </View>
             <TouchableOpacity style={styles.cancelBtn} onPress={() => handleCancel(item)}>
               <Ionicons name="close-circle" size={24} color="#fff" />
