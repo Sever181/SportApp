@@ -1,0 +1,66 @@
+﻿import React, { useState, useEffect } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import { Ionicons } from '@expo/vector-icons';
+
+export default function TrainerScreen() {
+  const [bookings, setBookings] = useState<any[]>([]);
+
+  useEffect(() => {
+    const load = async () => {
+      const b = await AsyncStorage.getItem('@bookings');
+      if (b) setBookings(JSON.parse(b));
+    };
+    load();
+  }, []);
+
+  const handleCancel = (booking: any) => {
+    Alert.alert('Отмена занятия', 'Вы уверены, что хотите отменить?', [
+      { text: 'Нет', style: 'cancel' },
+      { text: 'Да', style: 'destructive', onPress: async () => {
+          await Notifications.scheduleNotificationAsync({
+            content: { title: 'Внимание! Тренировка отменена', body: 'Тренер отменил занятие: ' + booking.title },
+            trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 1 },
+          });
+          Alert.alert('Готово', 'Уведомление клиенту отправлено.');
+        } 
+      }
+    ]);
+  };
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.title}>Панель тренера</Text>
+      <Text style={styles.subtitle}>Записи на ваши занятия</Text>
+
+      <FlatList
+        data={bookings}
+        keyExtractor={(item, index) => index.toString()}
+        ListEmptyComponent={<Text style={styles.empty}>Пока никто не записался</Text>}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cardTitle}>{item.title}</Text>
+              <Text style={styles.cardSub}>Клиент записан: {item.date}</Text>
+            </View>
+            <TouchableOpacity style={styles.cancelBtn} onPress={() => handleCancel(item)}>
+              <Ionicons name="close-circle" size={24} color="#fff" />
+            </TouchableOpacity>
+          </View>
+        )}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, padding: 20, backgroundColor: '#f5f5f5' },
+  title: { fontSize: 24, fontWeight: 'bold', marginBottom: 5 },
+  subtitle: { fontSize: 16, color: 'gray', marginBottom: 20 },
+  card: { backgroundColor: '#fff', padding: 15, borderRadius: 10, marginBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { fontSize: 16, fontWeight: 'bold' },
+  cardSub: { fontSize: 12, color: 'gray', marginTop: 4 },
+  cancelBtn: { backgroundColor: '#ff4444', padding: 10, borderRadius: 50 },
+  empty: { textAlign: 'center', color: 'gray', marginTop: 20 }
+});
